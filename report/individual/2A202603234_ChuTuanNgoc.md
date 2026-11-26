@@ -68,5 +68,16 @@ Số đo từ `scripts/pp_prelabel.py --frames d14_234/frames_B.txt --config d14
 ## 6. Công cụ tự động và AI
 
 - Nhãn tập B (task `D14-234-B`) được sửa với sự hỗ trợ của một công cụ AI ngoài pre-label của lab: lấy point cloud qua API CVAT, tách cụm điểm, đối chiếu 7 camera, rồi giữ/chỉnh/xoá/thêm hộp (Shape). Nhật ký các thay đổi: [`d14_234/nhat_ky_sua_B.md`](../../d14_234/nhat_ky_sua_B.md).
-- Người kiểm: TODO: ghi rõ bạn đã tự kiểm những frame nào trên CVAT và đã sửa thêm gì; nếu tập A cũng dùng công cụ này thì ghi luôn.
+- Tóm tắt thay đổi trên tập B (151 → 145 hộp, theo nhật ký):
+  - **Xoá 21 hộp thừa.** Phần lớn là hộp nằm trên hàng cây hoặc bụi, hàng rào, cột: các "Cyclist" ở dải cây (s02f45, s03f24, s03f56, s05f48) và hộp dính vào bồn cây giữa đường. Hai hộp ở s01f24 là hộp lơ lửng và một hộp có 12 điểm.
+  - **Thêm 15 vật bị sót:**
+    - 3 xe buýt: s01f24 phía sau, s02f10 bên trái phía sau, s03f56 phía sau.
+    - 2 xe tải: s01f24 phía trước ~35 m, s05f14 phía sau ~34 m.
+    - 3 xe con: van sát bên phải ở s05f48, van trắng ở s01f49, một xe ở s03f24.
+    - 7 người và xe hai bánh: xe máy và người ở góc ngã tư s01f24, các xe đạp ở s01f49, s03f56, và một người đi bộ ở s02f10.
+  - **Chỉnh 126 hộp còn lại:**
+    - Đáy đặt sát mặt đường. Nếu mặt đường đo quanh hộp lệch quá 0,3 m so với đáy cũ (thường do bụi cây che) thì giữ đáy cũ của mô hình.
+    - Hộp nới ra cho bao hết điểm của xe, kể cả gương; xe con rộng tối đa 2,15 m.
+    - Mô hình đặt ngược đầu 11 xe; đã đảo lại.
+    - Hộp ở s01f09 đổi lớp thành Truck, vì camera thấy xe tải trắng sau hàng cây.
 - Claude Code: hỗ trợ cài môi trường, chạy các lệnh `scripts/*.py`, giải thích tham số và guideline, điền các bảng số do script in ra (mục 2, 3, 4), commit/push. Dự đoán 5b và kết luận đối chiếu mục 3 do tôi đưa ý, Claude Code chỉ trình bày vào mẫu.
