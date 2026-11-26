@@ -25,14 +25,25 @@ Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (l
   s04f54: cấu hình chọn {'score_thr': '0.5', 'min_points': '0'} → 2.3 (tốt nhất có thể 2.3)
   s05f06: cấu hình chọn {'score_thr': '0.5', 'min_points': '0'} → 2.3 (tốt nhất có thể 2.3)
   ```
-- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: ...
+- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: Có, trong phạm vi 3 frame. Khi bỏ ra từng frame và tune trên 2 frame còn lại, cả ba lần đều chọn lại `score_thr=0.5`, và trên frame bị bỏ ra nó cho đúng chi phí thấp nhất có thể (4,2 / 2,3 / 2,3). Cả ba frame đều giảm (5,8→4,2; 4,0→2,3; 4,1→2,3), không frame nào tệ đi. Tôi chọn vì đây là cấu hình rẻ nhất trên tổng và trên từng frame. Hai điểm cần dè dặt: 0,5 là giá trị lớn nhất của lưới nên ngưỡng tối ưu có thể còn cao hơn mà sweep chưa thử; và ở 0,5 thì `min_points` 0/5/10 cho cùng kết quả, nên tham số này chưa được kiểm chứng. Trên tập B (12 frame mới), chi phí trung bình là 36,6/12 ≈ 3,05 mỗi frame, cùng mức với tập A (8,8/3 ≈ 2,9), nên cấu hình không bị overfit rõ rệt.
 
 ## 3. Trước/sau (bước 8)
 
-![so sánh](../../d14_234/compare/<frame>.jpg)
+![so sánh](../../d14_234/compare/s05f06.jpg)
 
 - `scripts/pp_compare.py` báo giảm 37% công sửa trên tập A (13,9 → 8,8; từng frame: s02f20 5,8 → 4,2; s04f54 4,0 → 2,3; s05f06 4,1 → 2,3).
-- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: ...
+Chọn ảnh `s05f06` vì đây là frame giảm nhiều nhất (4,1 → 2,3).
+
+| | Xóa | Thêm | Sửa | Chi phí |
+|---|---:|---:|---:|---:|
+| Tập A, gốc | 38 | 2 | 1 | 13,9 |
+| Tập A, `score_thr=0.5` | 6 | 7 | 0 | 8,8 |
+| s05f06, gốc → tuned | 12 → 1 | 0 → 2 | 1 → 0 | 4,1 → 2,3 |
+
+- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: dự đoán nêu ba lý do: hộp thừa, vật bị sót và hộp sai hướng. Đối chiếu với bảng trên:
+  - Hộp thừa giảm mạnh (xóa 38 → 6).
+  - Số vật bị sót tăng (thêm 2 → 7).
+  - Hộp sai hướng không ảnh hưởng chi phí, vì công thức so hướng theo modulo 180°.
 
 ## 4. Tập B
 
@@ -44,14 +55,18 @@ Số đo từ `scripts/pp_prelabel.py --frames d14_234/frames_B.txt --config d14
 
 (12 frame: nhãn 143 hộp, dự đoán 153 hộp, khớp 126.)
 
-- Loại box tốn công sửa nhất ở tập B: ...
+- Loại box tốn công sửa nhất ở tập B: **Car** về tổng chi phí (14,8 điểm: xóa 11, thêm 4, sửa 15), nhưng tính trên mỗi hộp thì **Cyclist** đắt nhất (12,2 điểm dù ít hộp hơn nhiều: xóa 14, thêm 4, sửa 8). Hộp Cyclist thừa chủ yếu là hàng cây, bụi, cột hoặc xe đạp dựng không người mà model gọi là Cyclist (14 trên tổng 27 hộp phải xóa). Toàn bộ 23 hộp phải sửa đều do kích thước (cao 16 lần, rộng 12, dài 8), không có hộp nào sai lớp, lệch tâm hay sai trục: model KITTI cho hộp xe thấp và hẹp hơn nhãn VF (nhãn VF tính cả gương, đáy sát mặt đường). Phần thêm (17 hộp, 1 điểm mỗi hộp) gồm cả 3 Bus và 3 Truck mà model không có lớp tương ứng, cộng 4 Cyclist và 3 Pedestrian bị sót. Frame tốn nhất là s01f24 (9,1 điểm): ngã tư đông xe máy, người đi bộ và một xe buýt phía sau bị sót.
 
 ## 5. Giới hạn
 
-- Nêu ít nhất 2 giới hạn (ví dụ: chỉ 3 frame tune; model KITTI không có Truck/Bus; chi phí là công thức, chưa phải thời gian sửa thật): ...
+- **Chỉ 3 frame để tune.** Leave-one-out ổn định, nhưng 3 frame quá ít để tin chắc. Ngoài ra 0,5 là giá trị lớn nhất của lưới `score_thr` nên ngưỡng tốt nhất có thể còn cao hơn mà sweep chưa thử, và ở 0,5 thì `min_points` 0/5/10 không khác nhau nên tham số này chưa được kiểm chứng.
+- **Model KITTI không có Truck/Bus và yếu với người, xe hai bánh.** Ở tập B, 3 Bus và 3 Truck phải thêm tay. Truck/Bus chỉ có được nhờ luật kích thước (`truck_l_min`, `bus_l_min`), không phải do model nhận ra. Model còn gọi hàng cây, cột là Cyclist (14 trên 27 hộp phải xóa).
+- **Chi phí là công thức, chưa phải thời gian sửa thật.** Trọng số 0,3/1,0/0,5 là giả định. Công thức so hướng theo modulo 180° nên hộp ngược đầu xe không bị tính, dù trên CVAT vẫn phải xoay lại. Một hộp lệch nhiều và một hộp lệch vừa quá ngưỡng 0,2 m cũng tính như nhau (0,5).
+- **Nhãn tham chiếu phụ thuộc người sửa.** `ref_A`/`ref_B` là nhãn của chính tôi (tập B có công cụ AI hỗ trợ, xem mục 6), không phải nhãn chuẩn. Ví dụ, việc tôi nới hộp để bao gương và đặt đáy sát đường làm tăng số hộp "sửa kích thước" (23 hộp ở tập B), nên chi phí phản ánh cả cách tôi gán nhãn chứ không chỉ chất lượng model.
+- **Chỉ chấm trong 50 m.** Vật ở xa hơn (ví dụ Bus và Car ở khoảng 58 m tại s01f09) không ảnh hưởng chi phí, dù vẫn có thể cần nhãn trong dữ liệu thật.
 
 ## 6. Công cụ tự động và AI
 
 - Nhãn tập B (task `D14-234-B`) được sửa với sự hỗ trợ của một công cụ AI ngoài pre-label của lab: lấy point cloud qua API CVAT, tách cụm điểm, đối chiếu 7 camera, rồi giữ/chỉnh/xoá/thêm hộp (Shape). Nhật ký các thay đổi: [`d14_234/nhat_ky_sua_B.md`](../../d14_234/nhat_ky_sua_B.md).
 - Người kiểm: TODO: ghi rõ bạn đã tự kiểm những frame nào trên CVAT và đã sửa thêm gì; nếu tập A cũng dùng công cụ này thì ghi luôn.
-- Claude Code: hỗ trợ cài môi trường, chạy các lệnh `scripts/*.py`, giải thích tham số và guideline, điền các bảng số do script in ra (mục 2, 3, 4), commit/push. Dự đoán 5b do tôi đưa ý, Claude Code chỉ trình bày.
+- Claude Code: hỗ trợ cài môi trường, chạy các lệnh `scripts/*.py`, giải thích tham số và guideline, điền các bảng số do script in ra (mục 2, 3, 4), commit/push. Dự đoán 5b và kết luận đối chiếu mục 3 do tôi đưa ý, Claude Code chỉ trình bày vào mẫu.
