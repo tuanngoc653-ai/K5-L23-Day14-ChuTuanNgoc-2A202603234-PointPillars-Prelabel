@@ -68,6 +68,7 @@ Số đo từ `scripts/pp_prelabel.py --frames d14_234/frames_B.txt --config d14
 ## 6. Công cụ tự động và AI
 
 - Nhãn tập B (task `D14-234-B`) được sửa với sự hỗ trợ của một công cụ AI ngoài pre-label của lab: lấy point cloud qua API CVAT, tách cụm điểm, đối chiếu 7 camera, rồi giữ/chỉnh/xoá/thêm hộp (Shape). Nhật ký các thay đổi: [`d14_234/nhat_ky_sua_B.md`](../../d14_234/nhat_ky_sua_B.md).
+- Người kiểm: tôi đã kiểm lại nhãn tập B trên CVAT sau khi công cụ AI sửa.
 - Tóm tắt thay đổi trên tập B (151 → 145 hộp, theo nhật ký):
   - **Xoá 21 hộp thừa.** Phần lớn là hộp nằm trên hàng cây hoặc bụi, hàng rào, cột: các "Cyclist" ở dải cây (s02f45, s03f24, s03f56, s05f48) và hộp dính vào bồn cây giữa đường. Hai hộp ở s01f24 là hộp lơ lửng và một hộp có 12 điểm.
   - **Thêm 15 vật bị sót:**
